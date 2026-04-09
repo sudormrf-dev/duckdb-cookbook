@@ -1,0 +1,49 @@
+[project]
+name = "duckdb-cookbook"
+version = "0.1.0"
+description = "Production DuckDB analytics cookbook: Parquet optimization, Arrow zero-copy, ETL patterns, Pandas migration."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+keywords = ["duckdb", "analytics", "parquet", "arrow", "data-engineering"]
+dependencies = ["duckdb>=0.10.0", "pyarrow>=14.0"]
+
+[project.optional-dependencies]
+pandas = ["pandas>=2.0"]
+polars = ["polars>=0.20"]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.4",
+    "mypy>=1.9",
+    "bandit[toml]>=1.7",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "B", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--tb=short"
+
+[tool.bandit]
+exclude_dirs = ["tests"]
+skips = ["B101", "B608"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["cookbook*"]
