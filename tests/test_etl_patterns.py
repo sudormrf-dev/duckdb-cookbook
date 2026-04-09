@@ -111,11 +111,14 @@ def test_cdc_merge_applies_all_operations() -> None:
     cdc_merge(con)
 
     # order 99 inserted
-    assert con.execute("SELECT COUNT(*) FROM orders WHERE order_id = 99").fetchone()[0] == 1  # noqa: E501
+    row99 = con.execute("SELECT COUNT(*) FROM orders WHERE order_id = 99").fetchone()
+    assert row99 is not None and row99[0] == 1  # noqa: E501
     # order 3 updated
-    assert con.execute("SELECT status FROM orders WHERE order_id = 3").fetchone()[0] == "completed"  # noqa: E501
+    row3 = con.execute("SELECT status FROM orders WHERE order_id = 3").fetchone()
+    assert row3 is not None and row3[0] == "completed"  # noqa: E501
     # order 5 deleted
-    assert con.execute("SELECT COUNT(*) FROM orders WHERE order_id = 5").fetchone()[0] == 0  # noqa: E501
+    row5 = con.execute("SELECT COUNT(*) FROM orders WHERE order_id = 5").fetchone()
+    assert row5 is not None and row5[0] == 0  # noqa: E501
     con.close()
 
 

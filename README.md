@@ -7,7 +7,7 @@
 
 ---
 
-**DuckDB is replacing Pandas for analytics. 47M downloads/month and still no production cookbook. Until now.**
+**DuckDB is replacing Pandas for analytics. Millions of downloads per month and still no production cookbook. Until now.**
 
 This repository is the missing guide — not a link list, not a toy demo. Real patterns, real code, real benchmarks for the engineers shipping data pipelines in 2024.
 
@@ -229,7 +229,7 @@ con.execute("""
 con.execute("SET memory_limit = '4GB'")
 
 # Stream results as Arrow batches (never materialise the full result)
-reader = con.execute("SELECT * FROM billion_row_table").fetch_record_batch(rows_per_batch=65_536)
+reader = con.execute("SELECT * FROM billion_row_table").to_arrow_reader(65_536)
 for batch in reader:
     process_batch(batch)  # each batch is freed before the next is fetched
 ```
