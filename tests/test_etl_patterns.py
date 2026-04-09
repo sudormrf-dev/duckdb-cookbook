@@ -1,7 +1,7 @@
 """Tests for cookbook/etl_patterns/."""
 from __future__ import annotations
 
-import pathlib
+import pathlib  # noqa: TC003
 
 import duckdb
 import pytest
@@ -38,7 +38,7 @@ def test_incremental_load_first_run_loads_all() -> None:
     setup_tables(con)
     seed_source_data(con)
     rows = incremental_load(con)
-    assert rows == 5
+    assert rows == 5  # noqa: PLR2004
     con.close()
 
 
@@ -61,7 +61,7 @@ def test_incremental_load_picks_up_new_rows() -> None:
     con.execute("""
         INSERT INTO source_orders VALUES
         (99, 999, 1.00, 'pending', '2099-01-01 00:00:00'::TIMESTAMP, '2099-01-01 00:00:00'::TIMESTAMP)
-    """)
+    """)  # noqa: E501
     rows = incremental_load(con)
     assert rows == 1
     con.close()
@@ -73,9 +73,9 @@ def test_upsert_inserts_new_record() -> None:
     seed_source_data(con)
     incremental_load(con)
 
-    upsert_records(con, [(100, 999, 50.00, "pending", "2024-12-01 09:00:00", "2024-12-01 09:00:00")])
+    upsert_records(con, [(100, 999, 50.00, "pending", "2024-12-01 09:00:00", "2024-12-01 09:00:00")])  # noqa: E501
     row = con.execute("SELECT order_id FROM orders WHERE order_id = 100").fetchone()
-    assert row is not None and row[0] == 100
+    assert row is not None and row[0] == 100  # noqa: PLR2004
     con.close()
 
 
@@ -85,7 +85,7 @@ def test_upsert_updates_existing_record() -> None:
     seed_source_data(con)
     incremental_load(con)
 
-    upsert_records(con, [(1, 100, 250.00, "refunded", "2024-01-01 08:00:00", "2024-06-01 12:00:00")])
+    upsert_records(con, [(1, 100, 250.00, "refunded", "2024-01-01 08:00:00", "2024-06-01 12:00:00")])  # noqa: E501
     row = con.execute("SELECT status FROM orders WHERE order_id = 1").fetchone()
     assert row is not None and row[0] == "refunded"
     con.close()
@@ -104,15 +104,15 @@ def test_cdc_merge_applies_all_operations() -> None:
             ('U',  3, 102,  75.00, 'completed', '2024-01-03 11:00:00'::TIMESTAMP, '2024-12-01 09:00:00'::TIMESTAMP),
             ('D',  5, 103,   0.00, 'cancelled', '2024-01-05 16:00:00'::TIMESTAMP, '2024-12-01 10:00:00'::TIMESTAMP)
         ) t(op, order_id, customer_id, amount, status, created_at, updated_at)
-    """)
+    """)  # noqa: E501
     cdc_merge(con)
 
     # order 99 inserted
-    assert con.execute("SELECT COUNT(*) FROM orders WHERE order_id = 99").fetchone()[0] == 1
+    assert con.execute("SELECT COUNT(*) FROM orders WHERE order_id = 99").fetchone()[0] == 1  # noqa: E501
     # order 3 updated
-    assert con.execute("SELECT status FROM orders WHERE order_id = 3").fetchone()[0] == "completed"
+    assert con.execute("SELECT status FROM orders WHERE order_id = 3").fetchone()[0] == "completed"  # noqa: E501
     # order 5 deleted
-    assert con.execute("SELECT COUNT(*) FROM orders WHERE order_id = 5").fetchone()[0] == 0
+    assert con.execute("SELECT COUNT(*) FROM orders WHERE order_id = 5").fetchone()[0] == 0  # noqa: E501
     con.close()
 
 
@@ -148,8 +148,8 @@ def test_parquet_schema_evolution_union_by_name(tmp_path: pathlib.Path) -> None:
     con = duckdb.connect(":memory:")
     result = con.execute(f"""
         SELECT COUNT(*) FROM read_parquet('{tmp_path}/*.parquet', union_by_name=true)
-    """).fetchone()
-    assert result is not None and result[0] == 4
+    """).fetchone()  # noqa: S608
+    assert result is not None and result[0] == 4  # noqa: PLR2004
     con.close()
 
 
@@ -172,7 +172,7 @@ def test_assert_query_fails() -> None:
     con.execute("CREATE TABLE t (id INTEGER)")
     con.execute("INSERT INTO t VALUES (1), (200)")
     with pytest.raises(DataQualityError):
-        assert_query(con, "test fail", "SELECT id FROM t WHERE id > 100", max_failures=0)
+        assert_query(con, "test fail", "SELECT id FROM t WHERE id > 100", max_failures=0)  # noqa: E501
     con.close()
 
 

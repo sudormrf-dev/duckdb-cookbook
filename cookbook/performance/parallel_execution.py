@@ -8,6 +8,7 @@ Key insight: DuckDB is parallel by default.  ``SET threads = N`` gives you
 """
 from __future__ import annotations
 
+import os
 import time
 
 import duckdb
@@ -35,7 +36,7 @@ def configure_threads(con: duckdb.DuckDBPyConnection, n_threads: int) -> None:
     """
     con.execute(f"SET threads = {n_threads}")
     actual = con.execute("SELECT current_setting('threads')").fetchone()
-    print(f"=== Threads set to: {actual[0]} ===")  # type: ignore[index]
+    print(f"=== Threads set to: {actual[0]} ===")  # type: ignore[index]  # noqa: T201
 
 
 def get_cpu_count(con: duckdb.DuckDBPyConnection) -> int:
@@ -63,7 +64,7 @@ def benchmark_parallel_aggregation(
     """Compare aggregation speed at 1 vs N threads.
 
     This creates a large in-memory table and runs a multi-group aggregation
-    twice — once single-threaded to show the baseline, once with all cores.
+    twice -- once single-threaded to show the baseline, once with all cores.
 
     Args:
         con: Active DuckDB connection.
@@ -78,7 +79,7 @@ def benchmark_parallel_aggregation(
             (random() * 10_000)::DOUBLE              AS amount,
             chr(65 + (range % 26)::INTEGER)          AS category
         FROM range({n_rows})
-    """)
+    """)  # noqa: S608
 
     query = """
         SELECT
@@ -101,8 +102,6 @@ def benchmark_parallel_aggregation(
     single_ms = (time.perf_counter() - t0) * 1000
 
     # All cores
-    import os
-
     n_cores = os.cpu_count() or 4
     con.execute(f"SET threads = {n_cores}")
     t0 = time.perf_counter()
@@ -110,10 +109,10 @@ def benchmark_parallel_aggregation(
     multi_ms = (time.perf_counter() - t0) * 1000
 
     speedup = single_ms / multi_ms if multi_ms > 0 else 1.0
-    print(f"\n=== Parallel aggregation ({n_rows:,} rows) ===")
-    print(f"  1 thread   : {single_ms:7.1f} ms")
-    print(f"  {n_cores} threads : {multi_ms:7.1f} ms")
-    print(f"  Speedup    : {speedup:.2f}×")
+    print(f"\n=== Parallel aggregation ({n_rows:,} rows) ===")  # noqa: T201
+    print(f"  1 thread   : {single_ms:7.1f} ms")  # noqa: T201
+    print(f"  {n_cores} threads : {multi_ms:7.1f} ms")  # noqa: T201
+    print(f"  Speedup    : {speedup:.2f}x")  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -138,10 +137,10 @@ def demo_parallel_scan(con: duckdb.DuckDBPyConnection, parquet_glob: str) -> Non
     result = con.execute(f"""
         SELECT COUNT(*) AS total_rows
         FROM read_parquet('{parquet_glob}')
-    """).fetchone()
+    """).fetchone()  # noqa: S608
     elapsed_ms = (time.perf_counter() - t0) * 1000
 
-    print(f"\n=== Parallel scan: {result[0]:,} rows in {elapsed_ms:.1f} ms ===")  # type: ignore[index]
+    print(f"\n=== Parallel scan: {result[0]:,} rows in {elapsed_ms:.1f} ms ===")  # type: ignore[index]  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -151,13 +150,11 @@ def demo_parallel_scan(con: duckdb.DuckDBPyConnection, parquet_glob: str) -> Non
 
 def run_demo() -> None:
     """Run all parallel execution demonstrations."""
-    import os
-
     con = duckdb.connect(":memory:")
     configure_threads(con, os.cpu_count() or 4)
     benchmark_parallel_aggregation(con, n_rows=500_000)
     con.close()
-    print("\n✓ parallel_execution demo complete")
+    print("\n✓ parallel_execution demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

@@ -44,10 +44,10 @@ def duckdb_to_arrow(con: duckdb.DuckDBPyConnection) -> pa.Table:
 
     arrow_table = con.execute("SELECT * FROM events ORDER BY id").to_arrow_table()
 
-    print("=== DuckDB → Arrow (fetch_arrow_table) ===")
-    print(f"  Type    : {type(arrow_table).__name__}")
-    print(f"  Rows    : {arrow_table.num_rows}")
-    print(f"  Schema  : {arrow_table.schema}")
+    print("=== DuckDB → Arrow (fetch_arrow_table) ===")  # noqa: T201
+    print(f"  Type    : {type(arrow_table).__name__}")  # noqa: T201
+    print(f"  Rows    : {arrow_table.num_rows}")  # noqa: T201
+    print(f"  Schema  : {arrow_table.schema}")  # noqa: T201
     return arrow_table
 
 
@@ -70,15 +70,15 @@ def arrow_to_duckdb(
         arrow_table: An Arrow Table to query.
     """
     # Option 1: query by variable name (scope-based)
-    result = con.execute("SELECT event_type, SUM(value) AS total FROM arrow_table GROUP BY event_type").fetchdf()
+    result = con.execute("SELECT event_type, SUM(value) AS total FROM arrow_table GROUP BY event_type").fetchdf()  # noqa: E501
 
-    print("\n=== Arrow → DuckDB (query by variable name) ===")
-    print(result.to_string(index=False))
+    print("\n=== Arrow → DuckDB (query by variable name) ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
     # Option 2: explicit registration (useful in functions / classes)
     con.register("my_arrow_view", arrow_table)
     count = con.execute("SELECT COUNT(*) FROM my_arrow_view").fetchone()
-    print(f"\n=== Arrow → DuckDB (explicit register): {count[0]} rows ===")  # type: ignore[index]
+    print(f"\n=== Arrow → DuckDB (explicit register): {count[0]} rows ===")  # type: ignore[index]  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -114,7 +114,7 @@ def stream_arrow_batches(con: duckdb.DuckDBPyConnection) -> None:
         total += col_sum
         batches += 1
 
-    print(f"\n=== RecordBatchReader: {batches} batches, sum(value) = {total:,.2f} ===")
+    print(f"\n=== RecordBatchReader: {batches} batches, sum(value) = {total:,.2f} ===")  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -147,8 +147,8 @@ def round_trip_demo(con: duckdb.DuckDBPyConnection) -> None:
         ORDER  BY avg_with_tax DESC
     """).fetchdf()
 
-    print("\n=== Round-trip (DuckDB → Arrow → DuckDB) ===")
-    print(result.to_string(index=False))
+    print("\n=== Round-trip (DuckDB → Arrow → DuckDB) ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -164,7 +164,7 @@ def run_demo() -> None:
     stream_arrow_batches(con)
     round_trip_demo(con)
     con.close()
-    print("\n✓ arrow_zero_copy demo complete")
+    print("\n✓ arrow_zero_copy demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

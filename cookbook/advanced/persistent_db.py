@@ -56,7 +56,7 @@ def create_persistent_db(db_path: str) -> None:
     # Always checkpoint explicitly before closing to flush WAL
     con.execute("CHECKPOINT")
     row_count = con.execute("SELECT COUNT(*) FROM daily_metrics").fetchone()
-    print(f"=== Created persistent DB at {db_path}: {row_count[0]} rows ===")  # type: ignore[index]
+    print(f"=== Created persistent DB at {db_path}: {row_count[0]} rows ===")  # type: ignore[index]  # noqa: T201
     con.close()
 
 
@@ -87,8 +87,8 @@ def read_only_query(db_path: str) -> None:
         ORDER BY total_revenue DESC
     """).fetchdf()
 
-    print("\n=== Read-only query result ===")
-    print(result.to_string(index=False))
+    print("\n=== Read-only query result ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
     con.close()
 
 
@@ -141,8 +141,8 @@ def demo_attach_databases(primary_path: str, secondary_path: str) -> None:
         ORDER BY  pct_of_budget DESC
     """).fetchdf()
 
-    print("\n=== Cross-database JOIN (primary + attached) ===")
-    print(result.to_string(index=False))
+    print("\n=== Cross-database JOIN (primary + attached) ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
     con.close()
 
 
@@ -167,9 +167,9 @@ def demo_export(db_path: str, export_dir: str) -> None:
     con.close()
 
     exported = list(pathlib.Path(export_dir).glob("**/*"))
-    print(f"\n=== Export: {len(exported)} files written to {export_dir} ===")
+    print(f"\n=== Export: {len(exported)} files written to {export_dir} ===")  # noqa: T201
     for f in exported:
-        print(f"  {f.name} ({f.stat().st_size:,} bytes)")
+        print(f"  {f.name} ({f.stat().st_size:,} bytes)")  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -190,7 +190,7 @@ def run_demo() -> None:
         demo_attach_databases(primary_db, secondary_db)
         demo_export(primary_db, export_dir)
 
-    print("\n✓ persistent_db demo complete")
+    print("\n✓ persistent_db demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

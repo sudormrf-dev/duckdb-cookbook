@@ -75,9 +75,9 @@ def demo_select(con: duckdb.DuckDBPyConnection) -> None:
         ORDER  BY amount DESC
     """).fetchall()
 
-    print("=== Top sales (amount > 100) ===")
+    print("=== Top sales (amount > 100) ===")  # noqa: T201
     for row in top_sales:
-        print(f"  {row[0]:<8} {row[1]:<12} ${row[2]:.2f}")
+        print(f"  {row[0]:<8} {row[1]:<12} ${row[2]:.2f}")  # noqa: T201
 
 
 def demo_group_by(con: duckdb.DuckDBPyConnection) -> None:
@@ -101,8 +101,8 @@ def demo_group_by(con: duckdb.DuckDBPyConnection) -> None:
         ORDER  BY total_revenue DESC
     """).fetchdf()
 
-    print("\n=== Revenue by region ===")
-    print(result.to_string(index=False))
+    print("\n=== Revenue by region ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 def demo_window_functions(con: duckdb.DuckDBPyConnection) -> None:
@@ -120,14 +120,15 @@ def demo_window_functions(con: duckdb.DuckDBPyConnection) -> None:
             product,
             amount,
             RANK() OVER (PARTITION BY region ORDER BY amount DESC) AS rank_in_region,
-            SUM(amount) OVER (ORDER BY sale_ts ROWS UNBOUNDED PRECEDING) AS running_total,
+            SUM(amount)
+                OVER (ORDER BY sale_ts ROWS UNBOUNDED PRECEDING) AS running_total,
             LAG(amount, 1, 0.0) OVER (ORDER BY sale_ts) AS prev_sale
         FROM   sales
         ORDER  BY sale_ts
     """).fetchdf()
 
-    print("\n=== Window functions ===")
-    print(result.to_string(index=False))
+    print("\n=== Window functions ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 def demo_cte_and_join(con: duckdb.DuckDBPyConnection) -> None:
@@ -171,8 +172,8 @@ def demo_cte_and_join(con: duckdb.DuckDBPyConnection) -> None:
         ORDER  BY pct_of_target DESC
     """).fetchdf()
 
-    print("\n=== CTE + JOIN: actual vs target ===")
-    print(result.to_string(index=False))
+    print("\n=== CTE + JOIN: actual vs target ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -188,7 +189,7 @@ def run_demo() -> None:
     demo_window_functions(con)
     demo_cte_and_join(con)
     con.close()
-    print("\n✓ sql_basics demo complete")
+    print("\n✓ sql_basics demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

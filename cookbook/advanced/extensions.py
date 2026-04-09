@@ -9,7 +9,12 @@ Key insight: DuckDB extensions are single-file bundles that load in milliseconds
 """
 from __future__ import annotations
 
+import pathlib
+import tempfile
+
 import duckdb
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 # ---------------------------------------------------------------------------
 # Extension management
@@ -29,8 +34,8 @@ def list_installed_extensions(con: duckdb.DuckDBPyConnection) -> None:
         ORDER  BY extension_name
     """).fetchdf()
 
-    print("=== Installed DuckDB extensions ===")
-    print(result.to_string(index=False))
+    print("=== Installed DuckDB extensions ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 def install_and_load(con: duckdb.DuckDBPyConnection, extension: str) -> bool:
@@ -49,11 +54,12 @@ def install_and_load(con: duckdb.DuckDBPyConnection, extension: str) -> bool:
     try:
         con.execute(f"INSTALL '{extension}'")
         con.execute(f"LOAD '{extension}'")
-        print(f"  [OK] Extension '{extension}' loaded")
-        return True
-    except Exception as exc:
-        print(f"  [SKIP] Extension '{extension}' not available: {exc}")
+    except duckdb.Error as exc:
+        print(f"  [SKIP] Extension '{extension}' not available: {exc}")  # noqa: T201
         return False
+    else:
+        print(f"  [OK] Extension '{extension}' loaded")  # noqa: T201
+        return True
 
 
 # ---------------------------------------------------------------------------
@@ -77,12 +83,15 @@ def demo_json_extension(con: duckdb.DuckDBPyConnection) -> None:
             payload JSON
         )
     """)
-    con.execute("""
-        INSERT INTO events VALUES
-            (1, '{"user": "alice", "action": "click", "meta": {"page": "/home", "ms": 120}}'),
-            (2, '{"user": "bob",   "action": "purchase", "meta": {"page": "/cart", "ms": 450}}'),
-            (3, '{"user": "alice", "action": "view",  "meta": {"page": "/products", "ms": 80}}')
-    """)
+    con.execute(
+        "INSERT INTO events VALUES"
+        " (1, '{\"user\": \"alice\", \"action\": \"click\","
+        " \"meta\": {\"page\": \"/home\", \"ms\": 120}}'),"
+        " (2, '{\"user\": \"bob\", \"action\": \"purchase\","
+        " \"meta\": {\"page\": \"/cart\", \"ms\": 450}}'),"
+        " (3, '{\"user\": \"alice\", \"action\": \"view\","
+        " \"meta\": {\"page\": \"/products\", \"ms\": 80}}')"
+    )
 
     result = con.execute("""
         SELECT
@@ -94,10 +103,10 @@ def demo_json_extension(con: duckdb.DuckDBPyConnection) -> None:
         ORDER BY latency_ms DESC
     """).fetchdf()
 
-    print("\n=== JSON extraction ===")
-    print(result.to_string(index=False))
+    print("\n=== JSON extraction ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
-    # JSON aggregation — build a JSON array of actions per user
+    # JSON aggregation - build a JSON array of actions per user
     agg = con.execute("""
         SELECT
             payload->>'user'       AS user_name,
@@ -106,8 +115,8 @@ def demo_json_extension(con: duckdb.DuckDBPyConnection) -> None:
         GROUP BY user_name
     """).fetchdf()
 
-    print("\n=== JSON aggregation ===")
-    print(agg.to_string(index=False))
+    print("\n=== JSON aggregation ===")  # noqa: T201
+    print(agg.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -123,19 +132,17 @@ def demo_parquet_extension(con: duckdb.DuckDBPyConnection) -> None:
     Args:
         con: Active DuckDB connection.
     """
-    import pathlib
-    import tempfile
-
-    import pyarrow as pa
-    import pyarrow.parquet as pq
-
     with tempfile.TemporaryDirectory() as tmpdir:
         path = pathlib.Path(tmpdir) / "sample.parquet"
-        pq.write_table(pa.table({"id": list(range(1000)), "v": list(range(1000))}), path)
+        pq.write_table(
+            pa.table({"id": list(range(1000)), "v": list(range(1000))}), path
+        )
 
-        schema = con.execute(f"SELECT * FROM parquet_schema('{path}')").fetchdf()
-        print("\n=== Parquet schema introspection ===")
-        print(schema[["name", "type", "converted_type"]].to_string(index=False))
+        schema = con.execute(
+            f"SELECT * FROM parquet_schema('{path}')"  # noqa: S608
+        ).fetchdf()
+        print("\n=== Parquet schema introspection ===")  # noqa: T201
+        print(schema[["name", "type", "converted_type"]].to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -156,14 +163,14 @@ def demo_httpfs_extension(con: duckdb.DuckDBPyConnection) -> None:
     Args:
         con: Active DuckDB connection.
     """
-    print("\n=== httpfs: S3 configuration pattern ===")
-    print("""
+    print("\n=== httpfs: S3 configuration pattern ===")  # noqa: T201
+    print("""  # noqa: T201
     -- Configure S3 credentials (or use IAM roles on EC2/Lambda):
     SET s3_region     = 'us-east-1';
     SET s3_access_key = 'AKIAIOSFODNN7EXAMPLE';
     SET s3_secret_key = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY';
 
-    -- Query a Parquet file on S3 — only touched columns/rows are downloaded:
+    -- Query a Parquet file on S3 - only touched columns/rows are downloaded:
     SELECT region, SUM(amount) AS total
     FROM   read_parquet('s3://my-bucket/sales/year=2024/**/*.parquet',
                         hive_partitioning=true)
@@ -172,7 +179,7 @@ def demo_httpfs_extension(con: duckdb.DuckDBPyConnection) -> None:
     -- Or configure once and query the bucket like a filesystem:
     ATTACH 's3://my-bucket' AS s3_bucket (TYPE s3);
     SELECT * FROM s3_bucket.sales LIMIT 10;
-    """)
+    """)  # noqa: T201
 
     # Verify httpfs is available (don't make a real network call in tests)
     extensions = con.execute("""
@@ -181,7 +188,7 @@ def demo_httpfs_extension(con: duckdb.DuckDBPyConnection) -> None:
     """).fetchone()
 
     if extensions:
-        print(f"  httpfs installed: {extensions[1]}")
+        print(f"  httpfs installed: {extensions[1]}")  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -197,7 +204,7 @@ def run_demo() -> None:
     demo_parquet_extension(con)
     demo_httpfs_extension(con)
     con.close()
-    print("\n✓ extensions demo complete")
+    print("\n✓ extensions demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

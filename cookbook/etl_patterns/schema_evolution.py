@@ -43,8 +43,8 @@ def demo_add_column(con: duckdb.DuckDBPyConnection) -> None:
     con.execute("ALTER TABLE products ADD COLUMN is_active BOOLEAN DEFAULT true")
 
     result = con.execute("SELECT * FROM products").fetchdf()
-    print("=== After ADD COLUMN ===")
-    print(result.to_string(index=False))
+    print("=== After ADD COLUMN ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -60,8 +60,8 @@ def demo_rename_column(con: duckdb.DuckDBPyConnection) -> None:
     """
     con.execute("ALTER TABLE products RENAME COLUMN price TO unit_price")
     result = con.execute("SELECT id, name, unit_price FROM products").fetchdf()
-    print("\n=== After RENAME COLUMN ===")
-    print(result.to_string(index=False))
+    print("\n=== After RENAME COLUMN ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -98,9 +98,9 @@ def demo_type_migration(con: duckdb.DuckDBPyConnection) -> None:
     con.execute("DROP TABLE metrics")
     con.execute("ALTER TABLE metrics_v2 RENAME TO metrics")
 
-    schema = con.execute("SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'metrics'").fetchdf()
-    print("\n=== After type migration to BIGINT ===")
-    print(schema.to_string(index=False))
+    schema = con.execute("SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'metrics'").fetchdf()  # noqa: E501
+    print("\n=== After type migration to BIGINT ===")  # noqa: T201
+    print(schema.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -124,7 +124,7 @@ def demo_parquet_schema_evolution(tmp_dir: pathlib.Path) -> None:
     pq.write_table(v1, tmp_dir / "v1.parquet")
 
     # v2 schema: id, name, email (new column)
-    v2 = pa.table({"id": [3, 4], "name": ["Carol", "Dave"], "email": ["c@x.com", "d@x.com"]})
+    v2 = pa.table({"id": [3, 4], "name": ["Carol", "Dave"], "email": ["c@x.com", "d@x.com"]})  # noqa: E501
     pq.write_table(v2, tmp_dir / "v2.parquet")
 
     con = duckdb.connect(":memory:")
@@ -135,10 +135,10 @@ def demo_parquet_schema_evolution(tmp_dir: pathlib.Path) -> None:
         SELECT *
         FROM   read_parquet('{tmp_dir}/*.parquet', union_by_name=true)
         ORDER  BY id
-    """).fetchdf()
+    """).fetchdf()  # noqa: S608
 
-    print("\n=== Parquet union_by_name (schema evolution) ===")
-    print(result.to_string(index=False))
+    print("\n=== Parquet union_by_name (schema evolution) ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
     con.close()
 
@@ -159,7 +159,7 @@ def run_demo() -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
         demo_parquet_schema_evolution(pathlib.Path(tmpdir))
 
-    print("\n✓ schema_evolution demo complete")
+    print("\n✓ schema_evolution demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

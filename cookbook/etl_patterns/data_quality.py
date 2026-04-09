@@ -1,7 +1,7 @@
 """
 Recipe: Data Quality Checks with DuckDB
 
-Use case: Validate data at load time using SQL assertions — catch NULL values,
+Use case: Validate data at load time using SQL assertions -- catch NULL values,
           duplicate keys, referential integrity violations, range breaches,
           and format errors before they corrupt your analytics tables.
 Key insight: SQL assertions are orders of magnitude faster than Pandas-based
@@ -42,18 +42,21 @@ def assert_query(
     Raises:
         DataQualityError: If the number of failing rows exceeds ``max_failures``.
     """
-    result = con.execute(f"SELECT COUNT(*) FROM ({failing_rows_query}) t").fetchone()
+    result = con.execute(
+        f"SELECT COUNT(*) FROM ({failing_rows_query}) t"  # noqa: S608
+    ).fetchone()
     n_failures = result[0] if result else 0
 
     status = "PASS" if n_failures <= max_failures else "FAIL"
-    print(f"  [{status}] {check_name}: {n_failures} failing rows (max={max_failures})")
+    print(  # noqa: T201
+        f"  [{status}] {check_name}: {n_failures} failing rows (max={max_failures})"
+    )
 
     if n_failures > max_failures:
         # Fetch a sample of failing rows for debugging
         samples = con.execute(f"{failing_rows_query} LIMIT 5").fetchall()
-        raise DataQualityError(
-            f"Check '{check_name}' failed: {n_failures} rows. Sample: {samples}"
-        )
+        msg = f"Check '{check_name}' failed: {n_failures} rows. Sample: {samples}"
+        raise DataQualityError(msg)
 
     return n_failures
 
@@ -79,7 +82,7 @@ def check_not_null(
         assert_query(
             con,
             f"NOT NULL: {table}.{col}",
-            f"SELECT * FROM {table} WHERE {col} IS NULL",
+            f"SELECT * FROM {table} WHERE {col} IS NULL",  # noqa: S608
         )
 
 
@@ -104,7 +107,7 @@ def check_unique(
         FROM   {table}
         GROUP  BY {col_list}
         HAVING COUNT(*) > 1
-        """,
+        """,  # noqa: S608
     )
 
 
@@ -137,7 +140,7 @@ def check_range(
     assert_query(
         con,
         f"RANGE: {table}.{column} in [{min_val}, {max_val}]",
-        f"SELECT * FROM {table} WHERE {where_clause}",
+        f"SELECT * FROM {table} WHERE {where_clause}",  # noqa: S608
     )
 
 
@@ -159,14 +162,14 @@ def check_referential_integrity(
     """
     assert_query(
         con,
-        f"FK: {child_table}.{child_col} → {parent_table}.{parent_col}",
+        f"FK: {child_table}.{child_col} -> {parent_table}.{parent_col}",
         f"""
         SELECT DISTINCT c.{child_col}
         FROM   {child_table} c
         LEFT   JOIN {parent_table} p ON c.{child_col} = p.{parent_col}
         WHERE  p.{parent_col} IS NULL
           AND  c.{child_col} IS NOT NULL
-        """,
+        """,  # noqa: S608
     )
 
 
@@ -191,7 +194,7 @@ def check_regex(
         SELECT * FROM {table}
         WHERE {column} IS NOT NULL
           AND NOT regexp_matches({column}, '{pattern}')
-        """,
+        """,  # noqa: S608
     )
 
 
@@ -209,17 +212,21 @@ def check_freshness(
         timestamp_col: Timestamp column to check for freshness.
         max_age_hours: Maximum acceptable age of the newest record in hours.
     """
-    result = con.execute(f"""
-        SELECT
-            MAX({timestamp_col})                                               AS latest,
-            now() - MAX({timestamp_col})                                       AS age,
-            EXTRACT(epoch FROM (now() - MAX({timestamp_col}))) / 3600.0       AS age_hours
-        FROM {table}
-    """).fetchone()
+    result = con.execute(  # noqa: RUF100, S608
+        f"SELECT"  # noqa: S608
+        f" MAX({timestamp_col}) AS latest,"
+        f" now() - MAX({timestamp_col}) AS age,"
+        f" EXTRACT(epoch FROM (now() - MAX({timestamp_col}))) / 3600.0 AS age_hours"
+        f" FROM {table}"
+    ).fetchone()
 
     age_hours = result[2] if result and result[2] is not None else float("inf")
     status = "PASS" if age_hours <= max_age_hours else "WARN"
-    print(f"  [{status}] FRESHNESS: {table}.{timestamp_col} latest={result[0]}, age={age_hours:.1f}h (max={max_age_hours}h)")  # type: ignore[index]
+    print(  # noqa: T201
+        f"  [{status}] FRESHNESS: {table}.{timestamp_col} "
+        f"latest={result[0]}, age={age_hours:.1f}h "  # type: ignore[index]
+        f"(max={max_age_hours}h)"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -265,18 +272,18 @@ def run_quality_suite(con: duckdb.DuckDBPyConnection) -> None:
             (1003, 1, 310.00, 'completed')
     """)
 
-    print("=== Data Quality Suite ===")
+    print("=== Data Quality Suite ===")  # noqa: T201
 
     check_not_null(con, "customers", ["customer_id", "email"])
     check_unique(con, "customers", ["customer_id"])
     check_unique(con, "customers", ["email"])
     check_range(con, "customers", "age", min_val=0, max_val=150)
     check_regex(con, "customers", "email", r"^[^@]+@[^@]+\.[^@]+$")
-    check_referential_integrity(con, "orders", "customer_id", "customers", "customer_id")
+    check_referential_integrity(con, "orders", "customer_id", "customers", "customer_id")  # noqa: E501
     check_range(con, "orders", "amount", min_val=0.0)
     check_freshness(con, "customers", "created_at", max_age_hours=24.0)
 
-    print("\n  All checks passed ✓")
+    print("\n  All checks passed")  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -289,7 +296,7 @@ def run_demo() -> None:
     con = duckdb.connect(":memory:")
     run_quality_suite(con)
     con.close()
-    print("\n✓ data_quality demo complete")
+    print("\n✓ data_quality demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

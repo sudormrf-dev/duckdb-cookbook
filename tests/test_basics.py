@@ -1,7 +1,7 @@
 """Tests for cookbook/basics/."""
 from __future__ import annotations
 
-import pathlib
+import pathlib  # noqa: TC003
 
 import duckdb
 
@@ -45,7 +45,7 @@ def test_demo_select_returns_rows() -> None:
     con = duckdb.connect(":memory:")
     demo_select(con)
     count = con.execute("SELECT COUNT(*) FROM sales").fetchone()
-    assert count is not None and count[0] == 6
+    assert count is not None and count[0] == 6  # noqa: PLR2004
     con.close()
 
 
@@ -54,7 +54,7 @@ def test_demo_group_by_aggregates_correctly() -> None:
     demo_select(con)  # creates and populates `sales`
     demo_group_by(con)
     result = con.execute("SELECT COUNT(DISTINCT region) FROM sales").fetchone()
-    assert result is not None and result[0] == 4
+    assert result is not None and result[0] == 4  # noqa: PLR2004
     con.close()
 
 
@@ -74,7 +74,7 @@ def test_demo_cte_and_join() -> None:
     demo_cte_and_join(con)
     # Verify the region_targets table was created
     row = con.execute("SELECT COUNT(*) FROM region_targets").fetchone()
-    assert row is not None and row[0] == 4
+    assert row is not None and row[0] == 4  # noqa: PLR2004
     con.close()
 
 
@@ -88,8 +88,8 @@ def test_read_csv(tmp_path: pathlib.Path) -> None:
     _write_sample_csv(csv_file)
     con = duckdb.connect(":memory:")
     demo_read_csv(con, str(csv_file))
-    result = con.execute(f"SELECT COUNT(*) FROM read_csv_auto('{csv_file}', header=true)").fetchone()
-    assert result is not None and result[0] == 3
+    result = con.execute(f"SELECT COUNT(*) FROM read_csv_auto('{csv_file}', header=true)").fetchone()  # noqa: E501, S608
+    assert result is not None and result[0] == 3  # noqa: PLR2004
     con.close()
 
 
@@ -98,8 +98,8 @@ def test_read_parquet(tmp_path: pathlib.Path) -> None:
     _write_sample_parquet(pq_file)
     con = duckdb.connect(":memory:")
     demo_read_parquet(con, str(pq_file))
-    count = con.execute(f"SELECT COUNT(*) FROM read_parquet('{pq_file}')").fetchone()
-    assert count is not None and count[0] == 5
+    count = con.execute(f"SELECT COUNT(*) FROM read_parquet('{pq_file}')").fetchone()  # noqa: S608
+    assert count is not None and count[0] == 5  # noqa: PLR2004
     con.close()
 
 
@@ -108,8 +108,8 @@ def test_read_json(tmp_path: pathlib.Path) -> None:
     _write_sample_json(json_file)
     con = duckdb.connect(":memory:")
     demo_read_json(con, str(json_file))
-    count = con.execute(f"SELECT COUNT(*) FROM read_json('{json_file}', format='array')").fetchone()
-    assert count is not None and count[0] == 3
+    count = con.execute(f"SELECT COUNT(*) FROM read_json('{json_file}', format='array')").fetchone()  # noqa: E501, S608
+    assert count is not None and count[0] == 3  # noqa: PLR2004
     con.close()
 
 
@@ -118,8 +118,8 @@ def test_read_ndjson(tmp_path: pathlib.Path) -> None:
     _write_sample_ndjson(ndjson_file)
     con = duckdb.connect(":memory:")
     demo_read_ndjson(con, str(ndjson_file))
-    count = con.execute(f"SELECT COUNT(*) FROM read_json('{ndjson_file}', format='newline_delimited')").fetchone()
-    assert count is not None and count[0] == 3
+    count = con.execute(f"SELECT COUNT(*) FROM read_json('{ndjson_file}', format='newline_delimited')").fetchone()  # noqa: E501, S608
+    assert count is not None and count[0] == 3  # noqa: PLR2004
     con.close()
 
 

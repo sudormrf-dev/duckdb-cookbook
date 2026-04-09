@@ -33,7 +33,7 @@ def test_demo_json_extension() -> None:
     con = duckdb.connect(":memory:")
     demo_json_extension(con)
     result = con.execute("SELECT COUNT(*) FROM events").fetchone()
-    assert result is not None and result[0] == 3
+    assert result is not None and result[0] == 3  # noqa: PLR2004
     con.close()
 
 
@@ -49,10 +49,10 @@ def test_json_extraction_correctness() -> None:
         CREATE TABLE j AS
         SELECT '{"user": "alice", "score": 95}'::JSON AS payload
     """)
-    row = con.execute("SELECT payload->>'user', (payload->>'score')::INTEGER FROM j").fetchone()
+    row = con.execute("SELECT payload->>'user', (payload->>'score')::INTEGER FROM j").fetchone()  # noqa: E501
     assert row is not None
     assert row[0] == "alice"
-    assert row[1] == 95
+    assert row[1] == 95  # noqa: PLR2004
     con.close()
 
 
@@ -69,7 +69,7 @@ def test_create_and_read_persistent_db(tmp_path: pathlib.Path) -> None:
 
     con = duckdb.connect(db_path, read_only=True)
     count = con.execute("SELECT COUNT(*) FROM daily_metrics").fetchone()
-    assert count is not None and count[0] == 90
+    assert count is not None and count[0] == 90  # noqa: PLR2004
     con.close()
 
 
@@ -79,7 +79,7 @@ def test_read_only_mode_prevents_writes(tmp_path: pathlib.Path) -> None:
 
     con = duckdb.connect(db_path, read_only=True)
     with pytest.raises(Exception):  # noqa: B017
-        con.execute("INSERT INTO daily_metrics VALUES ('2024-01-01', 'North', 1, 1, 1.0)")
+        con.execute("INSERT INTO daily_metrics VALUES ('2024-01-01', 'North', 1, 1, 1.0)")  # noqa: E501
     con.close()
 
 
@@ -97,7 +97,7 @@ def test_attach_databases(tmp_path: pathlib.Path) -> None:
 
     con = duckdb.connect(secondary, read_only=True)
     count = con.execute("SELECT COUNT(*) FROM region_budgets").fetchone()
-    assert count is not None and count[0] == 4
+    assert count is not None and count[0] == 4  # noqa: PLR2004
     con.close()
 
 

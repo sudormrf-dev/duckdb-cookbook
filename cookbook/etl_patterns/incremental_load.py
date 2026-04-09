@@ -5,7 +5,7 @@ Use case: Loading only new or changed records into a DuckDB table,
           avoiding full reloads that are expensive for large datasets.
 Key insight: DuckDB's SQL INSERT/UPDATE/DELETE makes it trivial to implement
              timestamp-based, watermark-based, and upsert (INSERT OR REPLACE)
-             incremental patterns entirely in SQL — no Spark, no Airflow needed
+             incremental patterns entirely in SQL -- no Spark, no Airflow needed
              for moderate-scale data.
 """
 from __future__ import annotations
@@ -17,6 +17,8 @@ import duckdb
 # ---------------------------------------------------------------------------
 # Timestamp-based incremental load
 # ---------------------------------------------------------------------------
+
+_EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)  # noqa: UP017
 
 
 def setup_tables(con: duckdb.DuckDBPyConnection) -> None:
@@ -58,16 +60,24 @@ def seed_source_data(con: duckdb.DuckDBPyConnection) -> None:
     con.execute("""
         CREATE OR REPLACE TABLE source_orders AS
         SELECT * FROM (VALUES
-            (1,  100, 250.00, 'completed', '2024-01-01 08:00:00'::TIMESTAMP, '2024-01-01 08:00:00'::TIMESTAMP),
-            (2,  101, 180.50, 'completed', '2024-01-02 09:30:00'::TIMESTAMP, '2024-01-02 09:30:00'::TIMESTAMP),
-            (3,  102,  75.00, 'pending',   '2024-01-03 11:00:00'::TIMESTAMP, '2024-01-03 11:00:00'::TIMESTAMP),
-            (4,  100, 320.00, 'completed', '2024-01-04 14:00:00'::TIMESTAMP, '2024-01-04 14:00:00'::TIMESTAMP),
-            (5,  103,  95.00, 'cancelled', '2024-01-05 16:00:00'::TIMESTAMP, '2024-01-05 16:00:00'::TIMESTAMP)
+            (1,  100, 250.00, 'completed',
+             '2024-01-01 08:00:00'::TIMESTAMP, '2024-01-01 08:00:00'::TIMESTAMP),
+            (2,  101, 180.50, 'completed',
+             '2024-01-02 09:30:00'::TIMESTAMP, '2024-01-02 09:30:00'::TIMESTAMP),
+            (3,  102,  75.00, 'pending',
+             '2024-01-03 11:00:00'::TIMESTAMP, '2024-01-03 11:00:00'::TIMESTAMP),
+            (4,  100, 320.00, 'completed',
+             '2024-01-04 14:00:00'::TIMESTAMP, '2024-01-04 14:00:00'::TIMESTAMP),
+            (5,  103,  95.00, 'cancelled',
+             '2024-01-05 16:00:00'::TIMESTAMP, '2024-01-05 16:00:00'::TIMESTAMP)
         ) t(order_id, customer_id, amount, status, created_at, updated_at)
     """)
 
 
-def incremental_load(con: duckdb.DuckDBPyConnection, source_table: str = "source_orders") -> int:
+def incremental_load(
+    con: duckdb.DuckDBPyConnection,
+    source_table: str = "source_orders",
+) -> int:
     """Load only records updated after the stored watermark.
 
     This implements the classic "high-watermark" pattern:
@@ -86,15 +96,18 @@ def incremental_load(con: duckdb.DuckDBPyConnection, source_table: str = "source
     watermark = con.execute(
         "SELECT last_loaded FROM etl_watermarks WHERE table_name = 'orders'"
     ).fetchone()
-    last_loaded = watermark[0] if watermark else datetime.datetime(1970, 1, 1)
+    last_loaded = watermark[0] if watermark else _EPOCH
 
     # Load new / updated records
     before = con.execute("SELECT COUNT(*) FROM orders").fetchone()[0]  # type: ignore[index]
-    con.execute(f"""
+    con.execute(
+        f"""
         INSERT OR REPLACE INTO orders
         SELECT * FROM {source_table}
         WHERE  updated_at > ?
-    """, [last_loaded])
+        """,  # noqa: S608
+        [last_loaded],
+    )
     after = con.execute("SELECT COUNT(*) FROM orders").fetchone()[0]  # type: ignore[index]
     rows_loaded = int(after) - int(before)
 
@@ -108,7 +121,9 @@ def incremental_load(con: duckdb.DuckDBPyConnection, source_table: str = "source
     new_watermark = con.execute(
         "SELECT last_loaded FROM etl_watermarks WHERE table_name = 'orders'"
     ).fetchone()
-    print(f"  Loaded {rows_loaded} rows | watermark → {new_watermark[0]}")  # type: ignore[index]
+    print(  # noqa: T201
+        f"  Loaded {rows_loaded} rows | watermark -> {new_watermark[0]}"  # type: ignore[index]
+    )
     return rows_loaded
 
 
@@ -124,7 +139,7 @@ def upsert_records(
     """Upsert a batch of records into the orders table.
 
     ``INSERT OR REPLACE`` updates an existing row if the PRIMARY KEY already
-    exists, otherwise inserts a new row — the standard upsert pattern.
+    exists, otherwise inserts a new row -- the standard upsert pattern.
 
     Args:
         con: Active DuckDB connection.
@@ -137,7 +152,7 @@ def upsert_records(
         VALUES (?, ?, ?, ?, ?, ?)
     """, records)
 
-    print(f"  Upserted {len(records)} records")
+    print(f"  Upserted {len(records)} records")  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -152,8 +167,8 @@ def cdc_merge(
     """Merge a CDC staging table into the target using INSERT OR REPLACE + DELETE.
 
     This simulates a CDC pipeline where the staging table contains:
-    - ``op = 'U'`` (update) or ``op = 'I'`` (insert) → upsert into target
-    - ``op = 'D'`` (delete) → delete from target
+    - ``op = 'U'`` (update) or ``op = 'I'`` (insert) -- upsert into target
+    - ``op = 'D'`` (delete) -- delete from target
 
     Args:
         con: Active DuckDB connection.
@@ -165,7 +180,7 @@ def cdc_merge(
         SELECT order_id, customer_id, amount, status, created_at, updated_at
         FROM   {staging_table}
         WHERE  op IN ('I', 'U')
-    """)
+    """)  # noqa: S608
 
     # Step 2: Apply deletes
     con.execute(f"""
@@ -173,12 +188,12 @@ def cdc_merge(
         WHERE  order_id IN (
             SELECT order_id FROM {staging_table} WHERE op = 'D'
         )
-    """)
+    """)  # noqa: S608
 
-    stats = con.execute(f"""
-        SELECT op, COUNT(*) AS cnt FROM {staging_table} GROUP BY op
-    """).fetchall()
-    print(f"  CDC merge applied: {dict(stats)}")
+    stats = con.execute(
+        f"SELECT op, COUNT(*) AS cnt FROM {staging_table} GROUP BY op"  # noqa: S608
+    ).fetchall()
+    print(f"  CDC merge applied: {dict(stats)}")  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -192,23 +207,25 @@ def run_demo() -> None:
     setup_tables(con)
     seed_source_data(con)
 
-    print("=== Incremental load (run 1 — loads all 5 rows) ===")
+    print("=== Incremental load (run 1 - loads all 5 rows) ===")  # noqa: T201
     incremental_load(con)
 
-    print("\n=== Incremental load (run 2 — no new rows) ===")
+    print("\n=== Incremental load (run 2 - no new rows) ===")  # noqa: T201
     incremental_load(con)
 
     # Simulate new data arriving
     con.execute("""
         INSERT INTO source_orders VALUES
-            (6, 104, 410.00, 'completed', '2024-01-06 10:00:00'::TIMESTAMP, '2024-01-06 10:00:00'::TIMESTAMP),
-            (3, 102,  75.00, 'completed', '2024-01-06 11:00:00'::TIMESTAMP, '2024-01-06 11:00:00'::TIMESTAMP)
+            (6, 104, 410.00, 'completed',
+             '2024-01-06 10:00:00'::TIMESTAMP, '2024-01-06 10:00:00'::TIMESTAMP),
+            (3, 102,  75.00, 'completed',
+             '2024-01-06 11:00:00'::TIMESTAMP, '2024-01-06 11:00:00'::TIMESTAMP)
     """)
 
-    print("\n=== Incremental load (run 3 — 2 new/updated rows) ===")
+    print("\n=== Incremental load (run 3 - 2 new/updated rows) ===")  # noqa: T201
     incremental_load(con)
 
-    print("\n=== Upsert demo ===")
+    print("\n=== Upsert demo ===")  # noqa: T201
     upsert_records(
         con,
         [
@@ -221,21 +238,28 @@ def run_demo() -> None:
     con.execute("""
         CREATE OR REPLACE TABLE cdc_staging AS
         SELECT * FROM (VALUES
-            ('I', 8, 200, 300.00, 'pending', '2024-01-08 08:00:00'::TIMESTAMP, '2024-01-08 08:00:00'::TIMESTAMP),
-            ('U', 2, 101, 200.00, 'returned', '2024-01-02 09:30:00'::TIMESTAMP, '2024-01-08 09:00:00'::TIMESTAMP),
-            ('D', 5, 103,   0.00, 'cancelled', '2024-01-05 16:00:00'::TIMESTAMP, '2024-01-08 10:00:00'::TIMESTAMP)
+            ('I', 8, 200, 300.00, 'pending',
+             '2024-01-08 08:00:00'::TIMESTAMP, '2024-01-08 08:00:00'::TIMESTAMP),
+            ('U', 2, 101, 200.00, 'returned',
+             '2024-01-02 09:30:00'::TIMESTAMP, '2024-01-08 09:00:00'::TIMESTAMP),
+            ('D', 5, 103,   0.00, 'cancelled',
+             '2024-01-05 16:00:00'::TIMESTAMP, '2024-01-08 10:00:00'::TIMESTAMP)
         ) t(op, order_id, customer_id, amount, status, created_at, updated_at)
     """)
 
-    print("\n=== CDC merge demo ===")
+    print("\n=== CDC merge demo ===")  # noqa: T201
     cdc_merge(con)
 
     final_count = con.execute("SELECT COUNT(*) FROM orders").fetchone()
-    print(f"\n=== Final orders table: {final_count[0]} rows ===")  # type: ignore[index]
-    print(con.execute("SELECT * FROM orders ORDER BY order_id").fetchdf().to_string(index=False))
+    print(f"\n=== Final orders table: {final_count[0]} rows ===")  # type: ignore[index]  # noqa: T201
+    print(  # noqa: T201
+        con.execute("SELECT * FROM orders ORDER BY order_id").fetchdf().to_string(
+            index=False
+        )
+    )
 
     con.close()
-    print("\n✓ incremental_load demo complete")
+    print("\n✓ incremental_load demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

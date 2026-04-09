@@ -2,8 +2,8 @@
 Recipe: Pandas → DuckDB Migration Guide
 
 Use case: Replace common Pandas patterns with DuckDB equivalents for better
-          performance on large datasets.  DuckDB uses ~5× less memory than
-          Pandas for the same aggregation workload and is typically 10–50×
+          performance on large datasets.  DuckDB uses ~5x less memory than
+          Pandas for the same aggregation workload and is typically 10-50x
           faster on datasets that don't fit in L3 cache.
 Key insight: Every Pandas operation has a SQL equivalent.  Once you know
              the mapping, migration is mechanical — and the payoff is huge
@@ -54,10 +54,10 @@ def demo_groupby_equivalent(con: duckdb.DuckDBPyConnection) -> None:
         ORDER BY total DESC
     """).fetchdf()
 
-    print("=== Pandas groupby ===")
-    print(pandas_result.to_string(index=False))
-    print("\n=== DuckDB GROUP BY ===")
-    print(duckdb_result.to_string(index=False))
+    print("=== Pandas groupby ===")  # noqa: T201
+    print(pandas_result.to_string(index=False))  # noqa: T201
+    print("\n=== DuckDB GROUP BY ===")  # noqa: T201
+    print(duckdb_result.to_string(index=False))  # noqa: T201
 
 
 def demo_merge_equivalent(con: duckdb.DuckDBPyConnection) -> None:
@@ -66,11 +66,11 @@ def demo_merge_equivalent(con: duckdb.DuckDBPyConnection) -> None:
     Args:
         con: Active DuckDB connection.
     """
-    orders = pd.DataFrame({"order_id": [1, 2, 3, 4], "customer_id": [10, 20, 10, 30], "amount": [100, 200, 150, 300]})
-    customers = pd.DataFrame({"customer_id": [10, 20, 30], "name": ["Alice", "Bob", "Carol"], "tier": ["Gold", "Silver", "Gold"]})
+    orders = pd.DataFrame({"order_id": [1, 2, 3, 4], "customer_id": [10, 20, 10, 30], "amount": [100, 200, 150, 300]})  # noqa: E501
+    customers = pd.DataFrame({"customer_id": [10, 20, 30], "name": ["Alice", "Bob", "Carol"], "tier": ["Gold", "Silver", "Gold"]})  # noqa: E501
 
     # Pandas style
-    pandas_result = orders.merge(customers, on="customer_id", how="left")[["order_id", "name", "tier", "amount"]]
+    pandas_result = orders.merge(customers, on="customer_id", how="left")[["order_id", "name", "tier", "amount"]]  # noqa: E501
 
     # DuckDB style
     duckdb_result = con.execute("""
@@ -80,10 +80,10 @@ def demo_merge_equivalent(con: duckdb.DuckDBPyConnection) -> None:
         ORDER  BY o.order_id
     """).fetchdf()
 
-    print("\n=== Pandas merge ===")
-    print(pandas_result.to_string(index=False))
-    print("\n=== DuckDB JOIN ===")
-    print(duckdb_result.to_string(index=False))
+    print("\n=== Pandas merge ===")  # noqa: T201
+    print(pandas_result.to_string(index=False))  # noqa: T201
+    print("\n=== DuckDB JOIN ===")  # noqa: T201
+    print(duckdb_result.to_string(index=False))  # noqa: T201
 
 
 def demo_filter_equivalent(con: duckdb.DuckDBPyConnection) -> None:
@@ -101,7 +101,7 @@ def demo_filter_equivalent(con: duckdb.DuckDBPyConnection) -> None:
     )
 
     # Pandas style
-    pandas_result = df[(df["score"] >= 70) & (df["grade"] != "F")].sort_values("score", ascending=False)
+    pandas_result = df[(df["score"] >= 70) & (df["grade"] != "F")].sort_values("score", ascending=False)  # noqa: E501, PLR2004
 
     # DuckDB style
     duckdb_result = con.execute("""
@@ -110,10 +110,10 @@ def demo_filter_equivalent(con: duckdb.DuckDBPyConnection) -> None:
         ORDER BY score DESC
     """).fetchdf()
 
-    print("\n=== Pandas boolean indexing ===")
-    print(pandas_result.to_string(index=False))
-    print("\n=== DuckDB WHERE ===")
-    print(duckdb_result.to_string(index=False))
+    print("\n=== Pandas boolean indexing ===")  # noqa: T201
+    print(pandas_result.to_string(index=False))  # noqa: T201
+    print("\n=== DuckDB WHERE ===")  # noqa: T201
+    print(duckdb_result.to_string(index=False))  # noqa: T201
 
 
 def demo_pivot_equivalent(con: duckdb.DuckDBPyConnection) -> None:
@@ -134,7 +134,7 @@ def demo_pivot_equivalent(con: duckdb.DuckDBPyConnection) -> None:
     )
 
     # Pandas pivot
-    pandas_result = df.pivot_table(index="region", columns="month", values="revenue", aggfunc="sum")
+    pandas_result = df.pivot_table(index="region", columns="month", values="revenue", aggfunc="sum")  # noqa: E501
 
     # DuckDB conditional aggregation (equivalent, works in all versions)
     duckdb_result = con.execute("""
@@ -148,10 +148,10 @@ def demo_pivot_equivalent(con: duckdb.DuckDBPyConnection) -> None:
         ORDER BY region
     """).fetchdf()
 
-    print("\n=== Pandas pivot_table ===")
-    print(pandas_result.to_string())
-    print("\n=== DuckDB conditional aggregation ===")
-    print(duckdb_result.to_string(index=False))
+    print("\n=== Pandas pivot_table ===")  # noqa: T201
+    print(pandas_result.to_string())  # noqa: T201
+    print("\n=== DuckDB conditional aggregation ===")  # noqa: T201
+    print(duckdb_result.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -179,13 +179,13 @@ def demo_pandas_roundtrip(con: duckdb.DuckDBPyConnection) -> None:
         ORDER BY x
     """).fetchdf()
 
-    print("\n=== Pandas DataFrame round-trip ===")
-    print(result_df.to_string(index=False))
+    print("\n=== Pandas DataFrame round-trip ===")  # noqa: T201
+    print(result_df.to_string(index=False))  # noqa: T201
 
     # Convert DuckDB Arrow result back to Pandas efficiently
     arrow_table = con.execute("SELECT * FROM df").to_arrow_table()
     back_to_pandas = arrow_table.to_pandas()
-    print(f"\n=== Arrow → Pandas: shape {back_to_pandas.shape} ===")
+    print(f"\n=== Arrow → Pandas: shape {back_to_pandas.shape} ===")  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -198,7 +198,7 @@ PANDAS_TO_DUCKDB: dict[str, str] = {
     "df.shape[0]": "SELECT COUNT(*) FROM df",
     "df.dtypes": "DESCRIBE df  (or  SELECT * FROM pragma_table_info('df'))",
     "df.describe()": "SUMMARIZE df",
-    "df.groupby('col').agg({'val': 'sum'})": "SELECT col, SUM(val) FROM df GROUP BY col",
+    "df.groupby('col').agg({'val': 'sum'})": "SELECT col, SUM(val) FROM df GROUP BY col",  # noqa: E501
     "df.sort_values('col', ascending=False)": "SELECT * FROM df ORDER BY col DESC",
     "df[df['col'] > 5]": "SELECT * FROM df WHERE col > 5",
     "df.drop_duplicates('col')": "SELECT DISTINCT col FROM df",
@@ -214,10 +214,10 @@ PANDAS_TO_DUCKDB: dict[str, str] = {
 
 def print_cheat_sheet() -> None:
     """Print the Pandas → DuckDB quick-reference table."""
-    print("\n=== Pandas → DuckDB Cheat Sheet ===")
+    print("\n=== Pandas → DuckDB Cheat Sheet ===")  # noqa: T201
     for pandas_op, duckdb_op in PANDAS_TO_DUCKDB.items():
-        print(f"\n  Pandas : {pandas_op}")
-        print(f"  DuckDB : {duckdb_op}")
+        print(f"\n  Pandas : {pandas_op}")  # noqa: T201
+        print(f"  DuckDB : {duckdb_op}")  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -235,7 +235,7 @@ def run_demo() -> None:
     demo_pandas_roundtrip(con)
     print_cheat_sheet()
     con.close()
-    print("\n✓ pandas_migration demo complete")
+    print("\n✓ pandas_migration demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

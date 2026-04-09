@@ -27,7 +27,7 @@ def test_duckdb_to_arrow_returns_arrow_table() -> None:
     con = duckdb.connect(":memory:")
     table = duckdb_to_arrow(con)
     assert isinstance(table, pa.Table)
-    assert table.num_rows == 5
+    assert table.num_rows == 5  # noqa: PLR2004
     assert "event_type" in table.schema.names
     con.close()
 
@@ -42,7 +42,7 @@ def test_arrow_to_duckdb_query() -> None:
     )
     arrow_to_duckdb(con, arrow_table)
     result = con.execute("SELECT COUNT(*) FROM arrow_table").fetchone()
-    assert result is not None and result[0] == 3
+    assert result is not None and result[0] == 3  # noqa: PLR2004
     con.close()
 
 
@@ -50,13 +50,13 @@ def test_arrow_zero_copy_sum() -> None:
     con = duckdb.connect(":memory:")
     arrow_table = pa.table({"x": [1, 2, 3, 4, 5]})  # noqa: F841
     total = con.execute("SELECT SUM(x) FROM arrow_table").fetchone()
-    assert total is not None and total[0] == 15
+    assert total is not None and total[0] == 15  # noqa: PLR2004
     con.close()
 
 
 def test_stream_arrow_batches() -> None:
     con = duckdb.connect(":memory:")
-    con.execute("CREATE TABLE nums AS SELECT range AS id, (random())::DOUBLE AS v FROM range(500)")
+    con.execute("CREATE TABLE nums AS SELECT range AS id, (random())::DOUBLE AS v FROM range(500)")  # noqa: E501
     stream_arrow_batches(con)
     con.close()
 

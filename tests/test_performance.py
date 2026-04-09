@@ -57,7 +57,7 @@ def test_chunked_query_empty_table() -> None:
 
 def test_stream_to_arrow_batches() -> None:
     con = duckdb.connect(":memory:")
-    con.execute("CREATE TABLE big AS SELECT range AS id, (random() * 100)::DOUBLE AS v FROM range(5000)")
+    con.execute("CREATE TABLE big AS SELECT range AS id, (random() * 100)::DOUBLE AS v FROM range(5000)")  # noqa: E501
     # Should not raise; just processes all batches
     stream_to_arrow_batches(con, "SELECT * FROM big", batch_size=1000)
     con.close()
@@ -72,7 +72,7 @@ def test_configure_threads() -> None:
     con = duckdb.connect(":memory:")
     configure_threads(con, 2)
     setting = con.execute("SELECT current_setting('threads')").fetchone()
-    assert setting is not None and int(setting[0]) == 2
+    assert setting is not None and int(setting[0]) == 2  # noqa: PLR2004
     con.close()
 
 
@@ -98,8 +98,8 @@ def test_write_with_row_group_size(tmp_path: pathlib.Path) -> None:
 
     # Verify the file was written and has content
     assert out.exists()
-    count = con.execute(f"SELECT COUNT(*) FROM read_parquet('{out}')").fetchone()
-    assert count is not None and count[0] == 10_000
+    count = con.execute(f"SELECT COUNT(*) FROM read_parquet('{out}')").fetchone()  # noqa: S608
+    assert count is not None and count[0] == 10_000  # noqa: PLR2004
     con.close()
 
 
@@ -117,10 +117,12 @@ def test_write_partitioned_parquet(tmp_path: pathlib.Path) -> None:
     assert len(region_dirs) >= 1
 
     # Verify total row count
-    total = con.execute(f"""
-        SELECT COUNT(*) FROM read_parquet('{out_dir}/**/*.parquet', hive_partitioning=true)
-    """).fetchone()
-    assert total is not None and total[0] == 1_000
+    query = (
+        f"SELECT COUNT(*) FROM read_parquet("  # noqa: S608
+        f"'{out_dir}/**/*.parquet', hive_partitioning=true)"
+    )
+    total = con.execute(query).fetchone()  # noqa: RUF100, S608
+    assert total is not None and total[0] == 1_000  # noqa: PLR2004
     con.close()
 
 

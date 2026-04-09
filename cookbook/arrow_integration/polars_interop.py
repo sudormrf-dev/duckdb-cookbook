@@ -36,7 +36,7 @@ def query_polars_dataframe(con: duckdb.DuckDBPyConnection) -> None:
         con: Active DuckDB connection.
     """
     if not POLARS_AVAILABLE:
-        print("polars not installed — skipping DataFrame demo")
+        print("polars not installed — skipping DataFrame demo")  # noqa: T201
         return
 
     df = pl.DataFrame(  # noqa: F841
@@ -60,8 +60,8 @@ def query_polars_dataframe(con: duckdb.DuckDBPyConnection) -> None:
         ORDER BY month, rank_in_month
     """).fetchdf()
 
-    print("=== DuckDB query on Polars DataFrame ===")
-    print(result.to_string(index=False))
+    print("=== DuckDB query on Polars DataFrame ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -80,7 +80,7 @@ def query_polars_lazyframe(con: duckdb.DuckDBPyConnection) -> None:
         con: Active DuckDB connection.
     """
     if not POLARS_AVAILABLE:
-        print("polars not installed — skipping LazyFrame demo")
+        print("polars not installed — skipping LazyFrame demo")  # noqa: T201
         return
 
     lazy_df = (
@@ -88,10 +88,10 @@ def query_polars_lazyframe(con: duckdb.DuckDBPyConnection) -> None:
             {
                 "user_id": list(range(1, 11)),
                 "country": ["US", "UK", "DE", "US", "FR", "US", "UK", "DE", "JP", "US"],
-                "spend": [120.0, 80.0, 200.0, 95.0, 60.0, 310.0, 45.0, 175.0, 88.0, 420.0],
+                "spend": [120.0, 80.0, 200.0, 95.0, 60.0, 310.0, 45.0, 175.0, 88.0, 420.0],  # noqa: E501
             }
         )
-        .filter(pl.col("spend") > 70)
+        .filter(pl.col("spend") > 70)  # noqa: PLR2004
         .with_columns(pl.col("spend").cast(pl.Float64))
     )
 
@@ -109,8 +109,8 @@ def query_polars_lazyframe(con: duckdb.DuckDBPyConnection) -> None:
         ORDER BY total_spend DESC
     """).fetchdf()
 
-    print("\n=== DuckDB query on collected Polars LazyFrame ===")
-    print(result.to_string(index=False))
+    print("\n=== DuckDB query on collected Polars LazyFrame ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -128,7 +128,7 @@ def duckdb_result_to_polars(con: duckdb.DuckDBPyConnection) -> None:
         con: Active DuckDB connection.
     """
     if not POLARS_AVAILABLE:
-        print("polars not installed — skipping result→Polars demo")
+        print("polars not installed — skipping result→Polars demo")  # noqa: T201
         return
 
     con.execute("""
@@ -149,16 +149,16 @@ def duckdb_result_to_polars(con: duckdb.DuckDBPyConnection) -> None:
 
     polars_df = pl.from_arrow(arrow_result)
 
-    print("\n=== DuckDB result → Polars DataFrame (zero-copy) ===")
-    print(polars_df)
+    print("\n=== DuckDB result → Polars DataFrame (zero-copy) ===")  # noqa: T201
+    print(polars_df)  # noqa: T201
 
     # Continue processing in Polars
     enriched = polars_df.with_columns(  # type: ignore[union-attr]
-        (pl.col("total") / polars_df["total"].sum() * 100).round(1).alias("pct_of_total")  # type: ignore[index]
+        (pl.col("total") / polars_df["total"].sum() * 100).round(1).alias("pct_of_total")  # type: ignore[index]  # noqa: E501
     ).sort("total", descending=True)
 
-    print("\n=== Enriched in Polars ===")
-    print(enriched)
+    print("\n=== Enriched in Polars ===")  # noqa: T201
+    print(enriched)  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -169,7 +169,7 @@ def duckdb_result_to_polars(con: duckdb.DuckDBPyConnection) -> None:
 def run_demo() -> None:
     """Run all Polars interoperability demonstrations."""
     if not POLARS_AVAILABLE:
-        print("Install polars to run this demo: pip install polars")
+        print("Install polars to run this demo: pip install polars")  # noqa: T201
         return
 
     con = duckdb.connect(":memory:")
@@ -177,7 +177,7 @@ def run_demo() -> None:
     query_polars_lazyframe(con)
     duckdb_result_to_polars(con)
     con.close()
-    print("\n✓ polars_interop demo complete")
+    print("\n✓ polars_interop demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

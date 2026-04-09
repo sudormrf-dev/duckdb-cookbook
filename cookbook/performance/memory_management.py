@@ -3,15 +3,18 @@ Recipe: Memory Management in DuckDB
 
 Use case: Processing datasets larger than available RAM by controlling
           DuckDB's memory budget and using chunked streaming queries.
-Key insight: DuckDB has a built-in spill-to-disk mechanism — set
+Key insight: DuckDB has a built-in spill-to-disk mechanism -- set
              ``memory_limit`` and it automatically pages to a temp directory
              rather than crashing with OOM errors.
 """
 from __future__ import annotations
 
-from collections.abc import Iterator
+from typing import TYPE_CHECKING
 
 import duckdb
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 # ---------------------------------------------------------------------------
 # Memory limit configuration
@@ -46,7 +49,7 @@ def configure_memory(
 
     # Confirm the settings took effect
     limit = con.execute("SELECT current_setting('memory_limit')").fetchone()
-    print(f"=== Memory limit set to: {limit[0]} ===")  # type: ignore[index]
+    print(f"=== Memory limit set to: {limit[0]} ===")  # type: ignore[index]  # noqa: T201
 
 
 def show_memory_usage(con: duckdb.DuckDBPyConnection) -> None:
@@ -62,8 +65,8 @@ def show_memory_usage(con: duckdb.DuckDBPyConnection) -> None:
         FROM duckdb_memory()
     """).fetchdf()
 
-    print("\n=== Current memory usage ===")
-    print(stats.to_string(index=False))
+    print("\n=== Current memory usage ===")  # noqa: T201
+    print(stats.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -98,7 +101,9 @@ def chunked_query(
     """
     offset = 0
     while True:
-        rows = con.execute(f"{query} LIMIT {chunk_size} OFFSET {offset}").fetchall()
+        rows = con.execute(
+            f"{query} LIMIT {chunk_size} OFFSET {offset}"
+        ).fetchall()
         if not rows:
             break
         yield rows
@@ -119,7 +124,7 @@ def stream_to_arrow_batches(
 ) -> None:
     """Stream query results as Arrow RecordBatches.
 
-    This is the most memory-efficient way to consume large results —
+    This is the most memory-efficient way to consume large results --
     each batch is processed and discarded before the next one is fetched.
     Arrow RecordBatches are zero-copy with downstream Arrow-aware libraries.
 
@@ -136,7 +141,9 @@ def stream_to_arrow_batches(
         total_rows += len(batch)
         batch_count += 1
 
-    print(f"\n=== Arrow streaming: {total_rows:,} rows in {batch_count} batches ===")
+    print(  # noqa: T201
+        f"\n=== Arrow streaming: {total_rows:,} rows in {batch_count} batches ==="
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -164,17 +171,19 @@ def run_demo() -> None:
 
     # Chunked iteration
     total = 0
-    for i, chunk in enumerate(chunked_query(con, "SELECT * FROM big_table ORDER BY id", chunk_size=25_000)):
+    for i, chunk in enumerate(
+        chunked_query(con, "SELECT * FROM big_table ORDER BY id", chunk_size=25_000)
+    ):
         total += len(chunk)
-        print(f"  Chunk {i}: {len(chunk):,} rows (running total: {total:,})")
+        print(f"  Chunk {i}: {len(chunk):,} rows (running total: {total:,})")  # noqa: T201
 
-    print(f"\n=== Chunked query: processed {total:,} rows total ===")
+    print(f"\n=== Chunked query: processed {total:,} rows total ===")  # noqa: T201
 
     # Arrow batch streaming
     stream_to_arrow_batches(con, "SELECT * FROM big_table", batch_size=10_000)
 
     con.close()
-    print("\n✓ memory_management demo complete")
+    print("\n✓ memory_management demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":

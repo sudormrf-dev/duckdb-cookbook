@@ -36,10 +36,10 @@ def demo_read_csv(con: duckdb.DuckDBPyConnection, csv_path: str) -> None:
         SELECT *
         FROM   read_csv_auto('{csv_path}', header=true)
         LIMIT  5
-    """).fetchdf()
+    """).fetchdf()  # noqa: S608
 
-    print("=== CSV (auto schema detection) ===")
-    print(result.to_string(index=False))
+    print("=== CSV (auto schema detection) ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
     # Explicit schema override for full control
     result2 = con.execute(f"""
@@ -53,10 +53,10 @@ def demo_read_csv(con: duckdb.DuckDBPyConnection, csv_path: str) -> None:
                    columns = {{'id': 'INTEGER', 'name': 'VARCHAR', 'value': 'VARCHAR'}}
                )
         LIMIT  3
-    """).fetchdf()
+    """).fetchdf()  # noqa: S608
 
-    print("\n=== CSV (explicit schema) ===")
-    print(result2.to_string(index=False))
+    print("\n=== CSV (explicit schema) ===")  # noqa: T201
+    print(result2.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -80,19 +80,19 @@ def demo_read_parquet(con: duckdb.DuckDBPyConnection, parquet_path: str) -> None
         SELECT id, name
         FROM   read_parquet('{parquet_path}')
         WHERE  id > 2
-    """).fetchdf()
+    """).fetchdf()  # noqa: S608
 
-    print("\n=== Parquet (column pruning + predicate pushdown) ===")
-    print(result.to_string(index=False))
+    print("\n=== Parquet (column pruning + predicate pushdown) ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
     # Inspect Parquet metadata without reading data
     meta = con.execute(f"""
         SELECT file_name, row_group_id, row_group_num_rows, total_compressed_size
         FROM   parquet_metadata('{parquet_path}')
-    """).fetchdf()
+    """).fetchdf()  # noqa: S608
 
-    print("\n=== Parquet metadata ===")
-    print(meta.to_string(index=False))
+    print("\n=== Parquet metadata ===")  # noqa: T201
+    print(meta.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -114,10 +114,10 @@ def demo_read_json(con: duckdb.DuckDBPyConnection, json_path: str) -> None:
     result = con.execute(f"""
         SELECT *
         FROM   read_json('{json_path}', format='array')
-    """).fetchdf()
+    """).fetchdf()  # noqa: S608
 
-    print("\n=== JSON array ===")
-    print(result.to_string(index=False))
+    print("\n=== JSON array ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 def demo_read_ndjson(con: duckdb.DuckDBPyConnection, ndjson_path: str) -> None:
@@ -133,10 +133,10 @@ def demo_read_ndjson(con: duckdb.DuckDBPyConnection, ndjson_path: str) -> None:
     result = con.execute(f"""
         SELECT *
         FROM   read_json('{ndjson_path}', format='newline_delimited')
-    """).fetchdf()
+    """).fetchdf()  # noqa: S608
 
-    print("\n=== NDJSON ===")
-    print(result.to_string(index=False))
+    print("\n=== NDJSON ===")  # noqa: T201
+    print(result.to_string(index=False))  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -157,9 +157,9 @@ def demo_glob_read(con: duckdb.DuckDBPyConnection, dir_path: str) -> None:
     result = con.execute(f"""
         SELECT COUNT(*) AS total_rows, MIN(id) AS min_id, MAX(id) AS max_id
         FROM   read_parquet('{dir_path}/*.parquet')
-    """).fetchone()
+    """).fetchone()  # noqa: S608
 
-    print(f"\n=== Glob read: {result[0]} rows, id range [{result[1]}, {result[2]}] ===")  # type: ignore[index]
+    print(f"\n=== Glob read: {result[0]} rows, id range [{result[1]}, {result[2]}] ===")  # type: ignore[index]  # noqa: T201
 
 
 # ---------------------------------------------------------------------------
@@ -172,17 +172,17 @@ def _write_sample_csv(path: pathlib.Path) -> None:
 
 
 def _write_sample_parquet(path: pathlib.Path) -> None:
-    table = pa.table({"id": [1, 2, 3, 4, 5], "name": ["Alice", "Bob", "Carol", "Dave", "Eve"]})
+    table = pa.table({"id": [1, 2, 3, 4, 5], "name": ["Alice", "Bob", "Carol", "Dave", "Eve"]})  # noqa: E501
     pq.write_table(table, path)
 
 
 def _write_sample_json(path: pathlib.Path) -> None:
-    data = [{"id": 1, "city": "New York"}, {"id": 2, "city": "London"}, {"id": 3, "city": "Tokyo"}]
+    data = [{"id": 1, "city": "New York"}, {"id": 2, "city": "London"}, {"id": 3, "city": "Tokyo"}]  # noqa: E501
     path.write_text(json.dumps(data))
 
 
 def _write_sample_ndjson(path: pathlib.Path) -> None:
-    lines = ['{"id": 1, "event": "click"}', '{"id": 2, "event": "view"}', '{"id": 3, "event": "purchase"}']
+    lines = ['{"id": 1, "event": "click"}', '{"id": 2, "event": "view"}', '{"id": 3, "event": "purchase"}']  # noqa: E501
     path.write_text("\n".join(lines) + "\n")
 
 
@@ -221,7 +221,7 @@ def run_demo() -> None:
         demo_glob_read(con, tmpdir)
 
     con.close()
-    print("\n✓ file_formats demo complete")
+    print("\n✓ file_formats demo complete")  # noqa: T201
 
 
 if __name__ == "__main__":
