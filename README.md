@@ -3,7 +3,7 @@
 [![CI](https://github.com/YOUR_USERNAME/duckdb-cookbook/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/duckdb-cookbook/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![DuckDB 0.10+](https://img.shields.io/badge/duckdb-0.10+-orange.svg)](https://duckdb.org)
+[![DuckDB 1.0+](https://img.shields.io/badge/duckdb-1.0+-orange.svg)](https://duckdb.org)
 
 ---
 
@@ -108,7 +108,7 @@ graph LR
 
 | File | What you'll learn |
 |------|-------------------|
-| `arrow_zero_copy.py` | fetch_arrow_table(), duckdb.arrow(), RecordBatchReader streaming |
+| `arrow_zero_copy.py` | to_arrow_table(), duckdb.arrow(), RecordBatchReader streaming |
 | `polars_interop.py` | Query Polars DataFrames and LazyFrames, DuckDB result → Polars |
 | `pandas_migration.py` | Pandas → DuckDB pattern mapping, groupby/merge/pivot equivalents |
 
@@ -182,7 +182,7 @@ import duckdb, pyarrow as pa
 con = duckdb.connect(":memory:")
 
 # DuckDB → Arrow (zero-copy)
-arrow_table = con.execute("SELECT * FROM my_table").fetch_arrow_table()
+arrow_table = con.execute("SELECT * FROM my_table").to_arrow_table()
 
 # Arrow → DuckDB (zero-copy: DuckDB reads Arrow buffers directly)
 result = con.execute("SELECT SUM(amount) FROM arrow_table").fetchone()
