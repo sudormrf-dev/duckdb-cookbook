@@ -7,8 +7,10 @@ import duckdb
 import pytest
 
 from cookbook.advanced.extensions import (
+    demo_httpfs_extension,
     demo_json_extension,
     demo_parquet_extension,
+    install_and_load,
     list_installed_extensions,
 )
 from cookbook.advanced.persistent_db import (
@@ -53,6 +55,28 @@ def test_json_extraction_correctness() -> None:
     assert row is not None
     assert row[0] == "alice"
     assert row[1] == 95  # noqa: PLR2004
+    con.close()
+
+
+def test_install_and_load_json_extension() -> None:
+    con = duckdb.connect(":memory:")
+    # json is a bundled extension and should always succeed
+    result = install_and_load(con, "json")
+    assert result is True
+    con.close()
+
+
+def test_install_and_load_unknown_extension_returns_false() -> None:
+    con = duckdb.connect(":memory:")
+    result = install_and_load(con, "nonexistent_extension_xyz_abc")
+    assert result is False
+    con.close()
+
+
+def test_demo_httpfs_extension_runs() -> None:
+    con = duckdb.connect(":memory:")
+    # Should not raise — only prints configuration pattern
+    demo_httpfs_extension(con)
     con.close()
 
 

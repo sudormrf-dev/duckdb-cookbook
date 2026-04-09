@@ -60,7 +60,7 @@ def demo_connection_api() -> None:
         [(1, "Alice", 85.5), (2, "Bob", 92.0), (3, "Carol", 78.3)],
     )
 
-    # fetchone, fetchmany, fetchall, fetchdf, fetchnumpy, fetch_arrow_table
+    # fetchone, fetchmany, fetchall, fetchdf, fetchnumpy, to_arrow_table
     row = con.execute("SELECT * FROM users WHERE id = ?", [1]).fetchone()
     print(f"\n=== fetchone: {row} ===")  # noqa: T201
 

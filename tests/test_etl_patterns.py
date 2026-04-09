@@ -9,11 +9,13 @@ import pytest
 from cookbook.etl_patterns.data_quality import (
     DataQualityError,
     assert_query,
+    check_freshness,
     check_not_null,
     check_range,
     check_referential_integrity,
     check_regex,
     check_unique,
+    run_quality_suite,
 )
 from cookbook.etl_patterns.incremental_load import (
     cdc_merge,
@@ -26,6 +28,7 @@ from cookbook.etl_patterns.schema_evolution import (
     demo_add_column,
     demo_parquet_schema_evolution,
     demo_rename_column,
+    demo_type_migration,
 )
 
 # ---------------------------------------------------------------------------
@@ -153,6 +156,19 @@ def test_parquet_schema_evolution_union_by_name(tmp_path: pathlib.Path) -> None:
     con.close()
 
 
+def test_demo_type_migration() -> None:
+    con = duckdb.connect(":memory:")
+    demo_type_migration(con)
+    # After migration the column should be BIGINT
+    schema = con.execute(
+        "SELECT data_type FROM information_schema.columns "
+        "WHERE table_name = 'metrics' AND column_name = 'value'"
+    ).fetchone()
+    assert schema is not None
+    assert "BIGINT" in schema[0].upper()
+    con.close()
+
+
 # ---------------------------------------------------------------------------
 # data_quality
 # ---------------------------------------------------------------------------
@@ -262,4 +278,28 @@ def test_check_regex_fails() -> None:
     con.execute("INSERT INTO t VALUES ('not-an-email')")
     with pytest.raises(DataQualityError):
         check_regex(con, "t", "email", r"^[^@]+@[^@]+\.[^@]+$")
+    con.close()
+
+
+def test_check_freshness_passes() -> None:
+    con = duckdb.connect(":memory:")
+    con.execute("CREATE TABLE t (ts TIMESTAMP)")
+    con.execute("INSERT INTO t VALUES (now() - INTERVAL 1 HOUR)")
+    # Should pass with a 24h window — does not raise
+    check_freshness(con, "t", "ts", max_age_hours=24.0)
+    con.close()
+
+
+def test_check_freshness_warns_old_data() -> None:
+    con = duckdb.connect(":memory:")
+    con.execute("CREATE TABLE t (ts TIMESTAMP)")
+    # Insert a timestamp well in the past — freshness will WARN but not raise
+    con.execute("INSERT INTO t VALUES ('2000-01-01 00:00:00'::TIMESTAMP)")
+    check_freshness(con, "t", "ts", max_age_hours=1.0)
+    con.close()
+
+
+def test_run_quality_suite() -> None:
+    con = duckdb.connect(":memory:")
+    run_quality_suite(con)
     con.close()

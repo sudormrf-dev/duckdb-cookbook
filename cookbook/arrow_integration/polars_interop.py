@@ -121,7 +121,7 @@ def query_polars_lazyframe(con: duckdb.DuckDBPyConnection) -> None:
 def duckdb_result_to_polars(con: duckdb.DuckDBPyConnection) -> None:
     """Convert a DuckDB query result into a Polars DataFrame (zero-copy).
 
-    ``pl.from_arrow()`` accepts an Arrow Table, and ``fetch_arrow_table()``
+    ``pl.from_arrow()`` accepts an Arrow Table, and ``to_arrow_table()``
     returns one — making the transfer zero-copy end-to-end.
 
     Args:
@@ -142,10 +142,10 @@ def duckdb_result_to_polars(con: duckdb.DuckDBPyConnection) -> None:
         ) t(id, method, amount, txn_date)
     """)
 
-    # fetch_arrow_table() → zero-copy Arrow → pl.from_arrow()
+    # to_arrow_table() → zero-copy Arrow → pl.from_arrow()
     arrow_result = con.execute("""
         SELECT method, SUM(amount) AS total FROM transactions GROUP BY method
-    """).fetch_arrow_table()
+    """).to_arrow_table()
 
     polars_df = pl.from_arrow(arrow_result)
 

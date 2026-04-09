@@ -1,21 +1,28 @@
 """Tests for cookbook/basics/."""
 from __future__ import annotations
 
-import pathlib  # noqa: TC003
+from typing import TYPE_CHECKING
 
 import duckdb
+
+if TYPE_CHECKING:
+    import pathlib
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from cookbook.basics.file_formats import (
     _write_sample_csv,
     _write_sample_json,
     _write_sample_ndjson,
     _write_sample_parquet,
+    demo_glob_read,
     demo_read_csv,
     demo_read_json,
     demo_read_ndjson,
     demo_read_parquet,
 )
 from cookbook.basics.python_api import (
+    demo_connection_api,
     demo_module_level_api,
     demo_query_python_objects,
     demo_relation_api,
@@ -123,6 +130,16 @@ def test_read_ndjson(tmp_path: pathlib.Path) -> None:
     con.close()
 
 
+def test_glob_read(tmp_path: pathlib.Path) -> None:
+    for i in range(2):
+        tbl = pa.table({"id": list(range(i * 5, i * 5 + 5))})
+        pq.write_table(tbl, tmp_path / f"shard_{i}.parquet")
+
+    con = duckdb.connect(":memory:")
+    demo_glob_read(con, str(tmp_path))
+    con.close()
+
+
 # ---------------------------------------------------------------------------
 # python_api
 # ---------------------------------------------------------------------------
@@ -140,6 +157,11 @@ def test_connection_api_fetchone() -> None:
     row = con.execute("SELECT * FROM u WHERE id = 1").fetchone()
     assert row == (1, "Alice")
     con.close()
+
+
+def test_connection_api_full() -> None:
+    # Should not raise
+    demo_connection_api()
 
 
 def test_query_python_objects() -> None:

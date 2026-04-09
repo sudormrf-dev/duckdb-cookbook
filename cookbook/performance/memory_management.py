@@ -58,12 +58,8 @@ def show_memory_usage(con: duckdb.DuckDBPyConnection) -> None:
     Args:
         con: Active DuckDB connection.
     """
-    stats = con.execute("""
-        SELECT
-            memory_usage,
-            memory_limit
-        FROM duckdb_memory()
-    """).fetchdf()
+    # DuckDB 1.x renamed columns: memory_usage_bytes / temporary_storage_bytes
+    stats = con.execute("SELECT * FROM duckdb_memory()").fetchdf()
 
     print("\n=== Current memory usage ===")  # noqa: T201
     print(stats.to_string(index=False))  # noqa: T201
@@ -113,7 +109,7 @@ def chunked_query(
 
 
 # ---------------------------------------------------------------------------
-# Streaming with fetch_arrow_table and RecordBatchReader
+# Streaming with to_arrow_reader and RecordBatchReader
 # ---------------------------------------------------------------------------
 
 

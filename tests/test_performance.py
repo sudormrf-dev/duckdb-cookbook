@@ -4,14 +4,19 @@ from __future__ import annotations
 import pathlib
 
 import duckdb
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from cookbook.performance.memory_management import (
     chunked_query,
     configure_memory,
+    show_memory_usage,
     stream_to_arrow_batches,
 )
 from cookbook.performance.parallel_execution import (
+    benchmark_parallel_aggregation,
     configure_threads,
+    demo_parallel_scan,
     get_cpu_count,
 )
 from cookbook.performance.parquet_optimization import (
@@ -33,6 +38,21 @@ def test_configure_memory() -> None:
     assert setting is not None
     # DuckDB normalises the limit to its internal unit string (e.g. '244.1 MiB')
     assert setting[0]  # non-empty
+    con.close()
+
+
+def test_configure_memory_with_temp_dir(tmp_path: pathlib.Path) -> None:
+    con = duckdb.connect(":memory:")
+    configure_memory(con, memory_limit="512MB", temp_dir=str(tmp_path))
+    setting = con.execute("SELECT current_setting('memory_limit')").fetchone()
+    assert setting is not None and setting[0]
+    con.close()
+
+
+def test_show_memory_usage() -> None:
+    con = duckdb.connect(":memory:")
+    # Should not raise
+    show_memory_usage(con)
     con.close()
 
 
@@ -80,6 +100,27 @@ def test_get_cpu_count_positive() -> None:
     con = duckdb.connect(":memory:")
     count = get_cpu_count(con)
     assert count >= 1
+    con.close()
+
+
+def test_benchmark_parallel_aggregation_runs() -> None:
+    con = duckdb.connect(":memory:")
+    # Use a small n_rows so the test stays fast
+    benchmark_parallel_aggregation(con, n_rows=10_000)
+    # The table should have been created
+    result = con.execute("SELECT COUNT(*) FROM perf_data").fetchone()
+    assert result is not None and result[0] == 10_000  # noqa: PLR2004
+    con.close()
+
+
+def test_demo_parallel_scan(tmp_path: pathlib.Path) -> None:
+    # Write two small parquet shards
+    for i in range(2):
+        tbl = pa.table({"id": list(range(i * 50, i * 50 + 50))})
+        pq.write_table(tbl, tmp_path / f"shard_{i}.parquet")
+
+    con = duckdb.connect(":memory:")
+    demo_parallel_scan(con, str(tmp_path / "*.parquet"))
     con.close()
 
 

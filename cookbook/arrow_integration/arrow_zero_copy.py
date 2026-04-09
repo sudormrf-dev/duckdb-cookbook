@@ -4,7 +4,7 @@ Recipe: Arrow Zero-Copy Integration
 Use case: Moving data between DuckDB and PyArrow (and any Arrow-aware library)
           without serialisation overhead — no Python loops, no copies.
 Key insight: DuckDB and PyArrow share an in-process Arrow memory buffer.
-             ``fetch_arrow_table()`` returns a view of DuckDB's memory;
+             ``to_arrow_table()`` returns a view of DuckDB's memory;
              ``duckdb.arrow(table)`` registers an Arrow table as a
              virtual DuckDB relation — both directions are O(1) in memory.
 """
@@ -15,14 +15,14 @@ import pyarrow as pa
 import pyarrow.compute as pc
 
 # ---------------------------------------------------------------------------
-# DuckDB → Arrow (fetch_arrow_table)
+# DuckDB → Arrow (to_arrow_table)
 # ---------------------------------------------------------------------------
 
 
 def duckdb_to_arrow(con: duckdb.DuckDBPyConnection) -> pa.Table:
     """Run a DuckDB query and return results as an Arrow Table (zero-copy).
 
-    ``fetch_arrow_table()`` transfers data via the Arrow IPC format shared
+    ``to_arrow_table()`` transfers data via the Arrow IPC format shared
     in the same process — no serialisation, no copies on most platforms.
 
     Args:
@@ -44,7 +44,7 @@ def duckdb_to_arrow(con: duckdb.DuckDBPyConnection) -> pa.Table:
 
     arrow_table = con.execute("SELECT * FROM events ORDER BY id").to_arrow_table()
 
-    print("=== DuckDB → Arrow (fetch_arrow_table) ===")  # noqa: T201
+    print("=== DuckDB → Arrow (to_arrow_table) ===")  # noqa: T201
     print(f"  Type    : {type(arrow_table).__name__}")  # noqa: T201
     print(f"  Rows    : {arrow_table.num_rows}")  # noqa: T201
     print(f"  Schema  : {arrow_table.schema}")  # noqa: T201

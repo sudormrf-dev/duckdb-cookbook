@@ -1,6 +1,8 @@
 """Tests for cookbook/arrow_integration/."""
 from __future__ import annotations
 
+import importlib.util
+
 import duckdb
 import pyarrow as pa
 
@@ -16,7 +18,10 @@ from cookbook.arrow_integration.pandas_migration import (
     demo_merge_equivalent,
     demo_pandas_roundtrip,
     demo_pivot_equivalent,
+    print_cheat_sheet,
 )
+
+_POLARS_AVAILABLE = importlib.util.find_spec("polars") is not None
 
 # ---------------------------------------------------------------------------
 # arrow_zero_copy
@@ -68,11 +73,21 @@ def test_round_trip_demo() -> None:
     con.close()
 
 
-def test_fetch_arrow_table_schema() -> None:
+def test_to_arrow_table_schema() -> None:
     con = duckdb.connect(":memory:")
     con.execute("CREATE TABLE t AS SELECT 1 AS id, 'hello' AS name")
     tbl = con.execute("SELECT * FROM t").to_arrow_table()
     assert set(tbl.schema.names) == {"id", "name"}
+    con.close()
+
+
+def test_to_arrow_table_type() -> None:
+    """Verify to_arrow_table() (not deprecated fetch_arrow_table) returns pa.Table."""
+    con = duckdb.connect(":memory:")
+    con.execute("CREATE TABLE t AS SELECT 1 AS id, 2.5 AS val")
+    tbl = con.execute("SELECT * FROM t").to_arrow_table()
+    assert isinstance(tbl, pa.Table)
+    assert tbl.num_rows == 1
     con.close()
 
 
@@ -108,4 +123,50 @@ def test_pivot_equivalent() -> None:
 def test_pandas_roundtrip() -> None:
     con = duckdb.connect(":memory:")
     demo_pandas_roundtrip(con)
+    con.close()
+
+
+def test_print_cheat_sheet() -> None:
+    # Should not raise
+    print_cheat_sheet()
+
+
+# ---------------------------------------------------------------------------
+# polars_interop (skipped when polars is not installed)
+# ---------------------------------------------------------------------------
+
+
+def test_polars_interop_query_dataframe() -> None:
+    if not _POLARS_AVAILABLE:
+        return
+    from cookbook.arrow_integration.polars_interop import (  # noqa: PLC0415
+        query_polars_dataframe,
+    )
+
+    con = duckdb.connect(":memory:")
+    query_polars_dataframe(con)
+    con.close()
+
+
+def test_polars_interop_query_lazyframe() -> None:
+    if not _POLARS_AVAILABLE:
+        return
+    from cookbook.arrow_integration.polars_interop import (  # noqa: PLC0415
+        query_polars_lazyframe,
+    )
+
+    con = duckdb.connect(":memory:")
+    query_polars_lazyframe(con)
+    con.close()
+
+
+def test_polars_interop_result_to_polars() -> None:
+    if not _POLARS_AVAILABLE:
+        return
+    from cookbook.arrow_integration.polars_interop import (  # noqa: PLC0415
+        duckdb_result_to_polars,
+    )
+
+    con = duckdb.connect(":memory:")
+    duckdb_result_to_polars(con)
     con.close()
