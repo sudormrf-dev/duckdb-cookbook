@@ -182,4 +182,4 @@ A side-by-side reference for data engineers migrating from Pandas to DuckDB SQL.
 5. **Column pruning** — `SELECT a, b` reads only those columns from Parquet.
 6. **Partition by date/region** — `WHERE date = '2024-01-01'` skips other partitions.
 7. **Set memory limit** — `SET memory_limit = '4GB'` enables spill-to-disk.
-8. **Use `fetch_arrow_table()`** — zero-copy transfer to PyArrow / Polars.
+8. **Use `to_arrow_table()`** — zero-copy transfer to PyArrow / Polars.
